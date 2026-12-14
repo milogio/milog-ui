@@ -20,6 +20,24 @@ describe("deployment runtime configuration", () => {
     });
   });
 
+  it("starts local Docker development with the documented HTTP origins", () => {
+    const environment = {
+      ...process.env,
+      NODE_ENV: "development" as const,
+      MILOG_API_URL: "http://host.docker.internal:8980",
+      MILOG_UI_ORIGIN: "http://localhost:3000",
+      MILOG_SESSION_SECRET: randomBytes(32).toString("hex"),
+    };
+    expect(readRuntimeConfig(environment)).toMatchObject({
+      apiUrl: environment.MILOG_API_URL, uiOrigin: environment.MILOG_UI_ORIGIN,
+    });
+    const startup = spawnSync(process.execPath, ["scripts/validate-runtime.mjs"], {
+      cwd: process.cwd(), env: environment, encoding: "utf8",
+    });
+    expect(startup.status).toBe(0);
+    expect(startup.stdout).not.toContain(environment.MILOG_SESSION_SECRET);
+  });
+
   it.each([
     [{ MILOG_SESSION_SECRET: "a-secure-runtime-secret-with-32-characters" }, "MILOG_API_URL"],
     [{ MILOG_API_URL: "milog-nginx", MILOG_SESSION_SECRET: "a-secure-runtime-secret-with-32-characters" }, "absolute HTTP or HTTPS"],

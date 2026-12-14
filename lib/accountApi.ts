@@ -1,4 +1,4 @@
-import type { ApiEntitlement, ApiKeyMetadata, ApiSignupRequest } from "@/lib/apiContract";
+import type { ApiEntitlement, ApiKeyCreateRequest, ApiKeyMetadata, ApiSignupRequest } from "@/lib/apiContract";
 
 type ErrorPayload = { message?: string; code?: string; errors?: Record<string, string[]> };
 
@@ -43,7 +43,7 @@ export const resendVerification = (email: string) => request<{ message: string }
 export const verifyEmail = (token: string) => request<{ message: string }>("/api/signup/verify", "POST", { token });
 export const getEntitlement = async () => (await request<{ data: ApiEntitlement }>("/api/entitlement")).data;
 export const listApiKeys = async () => (await request<{ data: ApiKeyMetadata[] }>("/api/api-keys")).data;
-export const createApiKey = (name: string, password: string) => request<{ data: ApiKeyMetadata; api_key: string }>(
-  "/api/api-keys", "POST", { name, kind: "temporary", password },
+export const createApiKey = (name: string, password: string, kind: ApiKeyCreateRequest["kind"] = "temporary") => request<{ data: ApiKeyMetadata; api_key: string }>(
+  "/api/api-keys", "POST", { name, kind, password },
 );
 export const revokeApiKey = (id: string) => request<void>(`/api/api-keys/${encodeURIComponent(id)}`, "DELETE");

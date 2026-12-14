@@ -23,6 +23,12 @@ describe("browser account API normalization", () => {
     await expect(revokeApiKey("key-1")).resolves.toBeUndefined();
   });
 
+  it("sends paid kind explicitly without changing the default evaluation flow", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ data: { id: "paid-key" }, api_key: "once" }), { status: 201 }));
+    await createApiKey("Production", "current-password", "paid");
+    expect(fetchMock).toHaveBeenCalledWith("/api/api-keys", expect.objectContaining({ body: JSON.stringify({ name: "Production", kind: "paid", password: "current-password" }) }));
+  });
+
   it("preserves validation and rate-limit guidance", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({
       message: "Slow down.", code: "rate_limited", errors: { name: ["Name is required."] },

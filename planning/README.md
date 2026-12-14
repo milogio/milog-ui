@@ -64,3 +64,10 @@ Follow the marketing section of the [design guideline](../docs/DESIGN-GUIDELINE.
 - [ ] [24 — P1: Signup, evaluation, and API credentials](./24-p1-signup-and-api-credentials.md) — UI implementation complete 2026-10-08; live API and launch gates pending.
 
 This stage extends the completed authentication contract. Public signup and marketing claims remain gated on approved onboarding terms and the API email-delivery configuration; paid upgrades remain a separate future stage.
+
+## Subscriptions and billing
+
+- [ ] [25 — P1: Helcim subscriptions and account billing](./25-p1-helcim-subscriptions.md) — in progress; account UI foundations, offline purchase-review components/tests, and entitlement-gated paid-key support complete. Billing API, Helcim integration, commercial configuration, and rollout pending.
+  - [API billing handoff and remaining backend work](./25a-api-handoff-helcim-billing.md)
+
+Owners can subscribe before evaluation ends, with the first recurring charge scheduled after their remaining trial. The plan covers API-owned billing and entitlement, HelcimPay.js card capture, account-page states, paid credentials, reconciliation, cancellation, and rollout gates.

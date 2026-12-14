@@ -43,7 +43,13 @@ Users with multiple active memberships are prompted to select a tenant before th
 
 The UI supports owner signup, email verification, entitlement status, and owner/admin API-key management through server-side `/api/v1` calls. The API owns users, tenants, evaluation policy, and keys. Public `/terms` and `/privacy` pages reproduce the Word documents in `docs/` with October 8, 2026 as their effective date. The legal operating entity is 1435529 B.C. LTD.; the Terms contact is legal@milog.ca and the Privacy contact is privacy@milog.ca. The product/legal owner approved both pages on October 9, 2026. Set `MILOG_TERMS_URL=/terms` in a UI environment to enable its signup route and marketing entry points. The local host and Docker development environments now use `/terms`; a production deployment must set it separately after the remaining launch checks. Configure `MILOG_UI_URL` in the API to the UI's actual origin and enable production SMTP with SPF, DKIM, and DMARC before publishing signup.
 
-The `/verify-email` page removes its token from browser history before submitting it and uses `Referrer-Policy: no-referrer`. Created API keys are shown once; the list contains only metadata. Owners and admins can create temporary keys when `GET /entitlement` allows it and can revoke keys. Current passwords are required for creation and cleared from the form after submission. Paid checkout and paid-key creation are not exposed because billing integration is not available.
+The `/verify-email` page removes its token from browser history before submitting it and uses `Referrer-Policy: no-referrer`. Created API keys are shown once; the list contains only metadata. Owners and admins can create temporary or paid keys only when `GET /entitlement` permits the relevant kind, and can revoke keys. Paid-key requests receive an additional fresh entitlement check in the BFF; the API remains the final authority. Current passwords are required for creation and cleared from the form after submission. Temporary keys retain their expiry after subscribing, so paid access requires creating and installing a paid key.
+
+The account page separates company, subscription, account status, and credentials. Entitlement remains visible when key-list loading fails, and account state is discarded when the selected user, company, or role changes. Self-service checkout is unavailable: the API billing contract and Helcim integration are still pending. Prepared subscription-state and purchase-review components are available in tests and a development-only preview, without loading a payment script or creating subscriptions. [Plan 25](planning/25-p1-helcim-subscriptions.md) tracks completed work and remaining dependencies; the [API handoff](planning/25a-api-handoff-helcim-billing.md) describes backend work that can start before Helcim test access arrives.
+
+To inspect the account/subscription visuals without a login or Helcim access, run `npm run dev` and open `/account/preview`. The page includes state and role selectors, sample purchase review, and simulated scheduling/cancellation. It is explicitly labelled as a preview, performs no billing API calls, and returns 404 outside development. If Docker already occupies port 3000, run `npm run dev -- --port 3002` and open `http://localhost:3002/account/preview`. If local file watching fails, use `WATCHPACK_POLLING=true npm run dev -- --webpack --port 3002`. The real signed-in account page also links to the preview during development.
+
+Local Docker Compose uses a development target with source mounts and hot reload. After updating an older container, run `docker compose up -d --build ui` once, then open `http://localhost:3000/account/preview` to inspect the simulated subscription screens. This preview remains unavailable in the separate production image and deployment.
 
 Because the email link initially contains `?token=`, redact that query parameter from UI reverse-proxy, access, error, and analytics logs before enabling signup. The page itself does not log or retain the token.
 
@@ -63,13 +69,13 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ### Run with Docker Compose
 
-The included `compose.yaml` builds the production image and loads its container-specific runtime configuration from `.env.docker`. Set the API address from the container's point of view:
+The included `compose.yaml` runs the Dockerfile's `development` target and loads container-specific runtime configuration from `.env.docker`. It supports the local HTTP API, binds the UI to host loopback, and mounts source for hot reload. The final Dockerfile target and `compose.production.yaml` remain the production deployment with HTTPS validation. Set the API address from the container's point of view:
 
 ```bash
 cp .env.docker.example .env.docker
 ```
 
-Populate `MILOG_SESSION_SECRET` before starting Compose. The example API address connects to a separately running MiLog API container through the API's published host port. Keep `.env.local` for running the UI directly on the host.
+Populate `MILOG_SESSION_SECRET` with at least 32 random characters before starting Compose. The example API address connects to a separately running MiLog API container through the API's published host port. Keep `.env.local` for running the UI directly on the host. Compose sets `MILOG_UI_ORIGIN` to `http://localhost:3000` (or the selected `MILOG_UI_PORT`); open the UI with that same origin. For local HTTPS testing use the host development command below.
 
 Build and start the UI:
 
@@ -77,10 +83,10 @@ Build and start the UI:
 docker compose up -d --build
 ```
 
-After source changes, rebuild and recreate only the UI service:
+Source changes reload automatically. After Dockerfile or dependency changes, rebuild and recreate only the UI service. Renew its anonymous dependency volume as well, so updated image dependencies are not masked by an older volume:
 
 ```bash
-docker compose up -d --build --force-recreate ui
+docker compose up -d --build --force-recreate --renew-anon-volumes ui
 ```
 
 Inspect its state and logs:

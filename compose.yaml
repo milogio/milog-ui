@@ -3,14 +3,22 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: milog-ui:local
+      target: development
+    image: milog-ui:dev
     restart: unless-stopped
     env_file:
       - path: .env.docker
         required: true
     environment:
-      NODE_ENV: production
+      NODE_ENV: development
+      WATCHPACK_POLLING: "true"
+      # This is the browser-facing origin, not the API/container address.
+      MILOG_UI_ORIGIN: "http://localhost:${MILOG_UI_PORT:-3000}"
     ports:
-      - "${MILOG_UI_PORT:-3000}:3000"
+      - "127.0.0.1:${MILOG_UI_PORT:-3000}:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.next
     extra_hosts:
       - "host.docker.internal:host-gateway"
