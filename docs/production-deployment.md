@@ -19,11 +19,10 @@ production session secrets, API credentials, or the server pull token to CI.
 1. Commit and push the workflow and reviewed source to the default branch.
 2. Open **Actions → Publish UI image → Run workflow** in `milogio/milog-ui`.
    Select the reviewed release branch and start the workflow.
-3. Wait for both jobs to succeed. Copy `MILOG_UI_REPOSITORY` and
-   `MILOG_UI_DIGEST` from the run summary into `/opt/milog-ui/.env.production`.
-   The digest value contains only the 64 hexadecimal characters; Compose adds
-   `sha256:` itself. Set `MILOG_UI_ORIGIN=https://app.milog.ca` and retain the
-   independent persistent session secret. Leave `MILOG_TERMS_URL` empty initially.
+3. Wait for both jobs to succeed. Copy `MILOG_UI_DIGEST` from the run summary
+   and use it with the [deployment script](#deploy-a-published-image). When
+   preparing a new VM, set `MILOG_UI_REPOSITORY` from the run summary in
+   `/opt/milog-ui/.env.production` and set `MILOG_UI_ORIGIN=https://app.milog.ca`.
 4. Ensure the package remains private and the account owning the production
    `read:packages` token has read access and any required SSO authorization.
    Organization Actions policies must permit the pinned actions and creation
@@ -89,7 +88,28 @@ sudo systemctl reload caddy
 sudo systemctl status caddy
 ```
 
-## Pull and start
+## Deploy a published image
+
+From the local checkout, pass your UI VM's SSH login and the digest from the
+GitHub Actions run summary.
+
+```bash
+./deploy/deploy-ui.sh your-ssh-user@your-ui-vm 'MILOG_UI_DIGEST=PASTE_DIGEST_HERE'
+```
+
+The script uses `~/.ssh/milog-prod-admin-2026` and streams the rollout script
+over SSH. Use a login with Docker access and write access to `/opt/milog-ui`,
+where `compose.production.yaml` and `.env.production` are already configured.
+The server must be able to pull from the configured registry with that login.
+The script accepts the full assignment, the digest by itself, or a
+`sha256:`-prefixed digest.
+
+The rollout pulls the image before replacing `MILOG_UI_DIGEST`, then waits for
+Docker and the loopback health endpoint. It prints the previous image digest and
+attempts to restore that image and the original environment file if startup or
+health checks fail. The failure still exits with an error for the operator.
+
+## Pull and start manually
 
 From the UI deployment directory, with the real `.env.production` in place:
 
